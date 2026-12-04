@@ -3,12 +3,12 @@
 'use strict';
 const W = 1920, H = 1080;
 const COL = {
-  bone: [238, 233, 223],
-  ochre: [184, 132, 48],      // agua residual (ocre oscuro)
-  ochreHi: [214, 160, 74],
-  blue: [142, 208, 228],      // agua tratada (azul claro)
-  green: [146, 184, 104],     // riego
-  red: [226, 74, 62],         // solo los 7 pozos
+  bone: [244, 240, 232],
+  ochre: [214, 154, 58],      // agua residual (ocre)
+  ochreHi: [242, 186, 92],
+  blue: [150, 216, 236],      // agua tratada (azul claro)
+  green: [164, 206, 110],     // riego
+  red: [246, 90, 74],         // solo los 7 pozos
   lake: [92, 128, 148],       // agua de los antiguos lagos
   ink: [10, 13, 15],
 };
@@ -275,7 +275,7 @@ function flowParticles(ctx, pts, t, o) {
     const fade = Math.min(1, u * 8, (1 - u) * 8) * (o.alpha ?? 1);
     const len = o.len ?? 7;
     ctx.strokeStyle = rgba(o.color || COL.ochre, fade);
-    ctx.lineWidth = o.size || 2.2; ctx.lineCap = 'round';
+    ctx.lineWidth = o.size || 3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(px - Math.cos(ang) * len, py - Math.sin(ang) * len); ctx.lineTo(px, py); ctx.stroke();
   }
 }
@@ -315,7 +315,6 @@ function revealText(ctx, str, x, y, o) {
   ctx.save();
   ctx.beginPath(); ctx.rect(x0 - size, y - size * 1.05, w + size * 2, size * 1.42); ctx.clip();
   const dy = (1 - p) * lh - q * lh * 0.9;
-  if (o.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = o.shadow; }
   ctx.fillStyle = rgba(o.color || COL.bone, (o.alpha ?? 1) * (1 - q * 0.6));
   ctx.fillText(str, x, y + dy);
   ctx.restore();
@@ -337,53 +336,52 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 function source(ctx, str, t, tin, tout) {
   const a = env(t, tin, tout, 0.5, 0.4);
   if (a <= 0) return;
-  const p = tw(t, tin, 0.9);
+  const p = tw(t, tin, 0.9), y = H - 70;
   ctx.save();
-  ctx.globalAlpha = a;
-  ctx.strokeStyle = rgba(COL.bone, 0.55); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(96, H - 66); ctx.lineTo(96 + 18 * p, H - 66); ctx.stroke();
-  font(ctx, 15, 500, 1.6); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = rgba(COL.bone, 0.5); ctx.fillText('FUENTE', 124, H - 66);
+  ctx.globalAlpha *= a;
+  ctx.strokeStyle = rgba(COL.bone, 0.85); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(96, y); ctx.lineTo(96 + 24 * p, y); ctx.stroke();
+  font(ctx, 17, 700, 2.6); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = rgba(COL.bone, 0.8); ctx.fillText('FUENTE', 134, y);
   const fw = ctx.measureText('FUENTE').width;
-  font(ctx, 16, 400, 0.2); ctx.fillStyle = rgba(COL.bone, 0.78);
-  ctx.fillText(str, 124 + fw + 12 + (1 - p) * 10, H - 66);
+  font(ctx, 23, 500, 0.2); ctx.fillStyle = rgba(COL.bone, 0.96);
+  ctx.fillText(str, 134 + fw + 14 + (1 - p) * 10, y);
   ctx.restore();
 }
-// movement title (one per movement), lower-left, big and light
+// movement title (one per movement), lower-left, big
 function rotulo(ctx, lines, t, tin, tout, o = {}) {
-  const size = o.size || 50, x = o.x ?? 96, y0 = o.y ?? (H - 150 - (lines.length - 1) * size * 1.22);
+  const size = o.size || 60, x = o.x ?? 96, y0 = o.y ?? (H - 170 - (lines.length - 1) * size * 1.2);
   const a = env(t, tin, tout, 0.3, 0.5);
   if (a <= 0) return;
   ctx.save();
-  // hairline that sweeps in above the text
   const p = tw(t, tin, 1.1, E.outExpo), q = tw(t, tout - 0.6, 0.5, E.inCubic);
-  ctx.strokeStyle = rgba(o.accent || COL.bone, 0.85 * (1 - q)); ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x, y0 - size * 1.15); ctx.lineTo(x + 72 * p, y0 - size * 1.15); ctx.stroke();
-  revealLines(ctx, lines, x, y0, t, tin + 0.12, tout - 0.55, { size, weight: o.weight || 300, ls: -0.5, lh: size * 1.22, stagger: 0.1, shadow: 24 });
+  ctx.strokeStyle = rgba(o.accent || COL.bone, 0.95 * (1 - q)); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y0 - size * 1.1); ctx.lineTo(x + 96 * p, y0 - size * 1.1); ctx.stroke();
+  revealLines(ctx, lines, x, y0, t, tin + 0.12, tout - 0.55, { size, weight: o.weight || 500, ls: -0.4, lh: size * 1.2, stagger: 0.1 });
   ctx.restore();
 }
 // labelled marker anchored to a screen point
 function marker(ctx, x, y, t, tin, tout, o = {}) {
   const p = tw(t, tin, 0.7, E.outBack), q = tout != null ? tw(t, tout, 0.4, E.inCubic) : 0;
   if (p <= 0 || q >= 1) return;
-  const c = o.color || COL.bone, r = (o.r || 5) * p * (1 - q);
+  const c = o.color || COL.bone, r0 = o.r ?? 7, r = r0 * p * (1 - q), size = o.size || 28;
   ctx.save();
   ctx.fillStyle = rgba(c, 1 - q);
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  if (o.ring !== false) {
+  if (r > 0) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  if (o.ring !== false && r0 > 0) {
     const rp = tw(t, tin, 1.6, E.outCubic);
-    ctx.strokeStyle = rgba(c, (1 - rp) * 0.8 * (1 - q)); ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y, (o.r || 5) + 26 * rp, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = rgba(c, (1 - rp) * 0.9 * (1 - q)); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r0 + 30 * rp, 0, Math.PI * 2); ctx.stroke();
   }
   if (o.label) {
-    const dir = o.dir || [1, -1];
+    const dir = o.dir || [1, -1], lead = o.lead || 46;
     const lp = tw(t, tin + 0.15, 0.7, E.outExpo);
-    const lx = x + dir[0] * (o.lead || 46) * lp, ly = y + dir[1] * (o.lead || 46) * lp;
-    ctx.strokeStyle = rgba(c, 0.7 * (1 - q)); ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(x + dir[0] * r * 1.6, y + dir[1] * r * 1.6); ctx.lineTo(lx, ly); ctx.lineTo(lx + dir[0] * 14 * lp, ly); ctx.stroke();
-    const tx = lx + dir[0] * 24, align = dir[0] > 0 ? 'left' : 'right';
-    revealText(ctx, o.label, tx, ly + (o.size || 17) * 0.36, { size: o.size || 17, weight: 600, ls: (o.size || 17) * 0.16, align, p: tw(t, tin + 0.3, 0.8), q, shadow: 14, color: o.textColor || COL.bone });
-    if (o.sub) revealText(ctx, o.sub, tx, ly + (o.size || 17) * 0.36 + 26, { size: 16, weight: 400, ls: 0.4, align, p: tw(t, tin + 0.42, 0.8), q, shadow: 14, alpha: 0.78 });
+    const lx = x + dir[0] * lead * lp, ly = y + dir[1] * lead * lp;
+    ctx.strokeStyle = rgba(c, 0.85 * (1 - q)); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + dir[0] * r * 1.6, y + dir[1] * r * 1.6); ctx.lineTo(lx, ly); ctx.lineTo(lx + dir[0] * 16 * lp, ly); ctx.stroke();
+    const tx = lx + dir[0] * 26, align = dir[0] > 0 ? 'left' : 'right';
+    revealText(ctx, o.label, tx, ly + size * 0.36, { size, weight: o.weight || 600, ls: size * 0.02, align, p: tw(t, tin + 0.3, 0.8), q, color: o.textColor || COL.bone });
+    if (o.sub) revealText(ctx, o.sub, tx, ly + size * 0.36 + size * 1.2, { size: o.subSize || 23, weight: 500, ls: 0.3, align, p: tw(t, tin + 0.42, 0.8), q, alpha: 0.92, color: o.textColor || COL.bone });
   }
   ctx.restore();
 }
