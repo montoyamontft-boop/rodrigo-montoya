@@ -294,7 +294,11 @@ function arcPts(a, b, k = 0.25, n = 64) {
 }
 
 // ---------------------------------------------------------------- typography
+// One face, one weight, sentence case, no tracking. Six sizes, one left margin.
 const FONT = 'Montserrat';
+const WT = 500;                                                   // Montserrat Medium everywhere
+const TS = { hero: 200, num: 120, l: 60, m: 46, s: 38, xs: 30 };
+const LM = 120, RM = W - 120, LMN = LM - 10;                      // margins; big numerals sit 10 px left (optical)
 function font(ctx, size, weight = 400, ls = 0) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.letterSpacing = `${ls}px`;
@@ -304,7 +308,7 @@ function font(ctx, size, weight = 400, ls = 0) {
 function textW(ctx, str, size, weight, ls) { font(ctx, size, weight, ls); return ctx.measureText(str).width; }
 // mask reveal: the line rises from behind a hard edge. p in [0,1] = entrance, q in [0,1] = exit
 function revealText(ctx, str, x, y, o) {
-  const size = o.size || 24, weight = o.weight || 400, ls = o.ls ?? 0;
+  const size = o.size || TS.s, weight = o.weight || WT, ls = o.ls ?? 0;
   const p = o.p ?? 1, q = o.q ?? 0;
   if (p <= 0 || q >= 1) return 0;
   font(ctx, size, weight, ls);
@@ -332,39 +336,30 @@ function revealLines(ctx, lines, x, y, t, tin, tout, o) {
 }
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-// small source line, bottom-left (regla 2 del guion)
+// source line, bottom-left (regla 2 del guion): a plain sentence in the same face as everything else
 function source(ctx, str, t, tin, tout) {
   const a = env(t, tin, tout, 0.5, 0.4);
   if (a <= 0) return;
-  const p = tw(t, tin, 0.9), y = H - 70;
+  const p = tw(t, tin, 0.9, E.outCubic);
   ctx.save();
   ctx.globalAlpha *= a;
-  ctx.strokeStyle = rgba(COL.bone, 0.85); ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(96, y); ctx.lineTo(96 + 24 * p, y); ctx.stroke();
-  font(ctx, 17, 700, 2.6); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = rgba(COL.bone, 0.8); ctx.fillText('FUENTE', 134, y);
-  const fw = ctx.measureText('FUENTE').width;
-  font(ctx, 23, 500, 0.2); ctx.fillStyle = rgba(COL.bone, 0.96);
-  ctx.fillText(str, 134 + fw + 14 + (1 - p) * 10, y);
+  font(ctx, TS.xs, WT, 0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = rgba(COL.bone, 0.94);
+  ctx.fillText('Fuente: ' + str, LM + (1 - p) * 12, H - 58);
   ctx.restore();
 }
-// movement title (one per movement), lower-left, big
+// narrative line (one per movement), lower-left, no ornaments
 function rotulo(ctx, lines, t, tin, tout, o = {}) {
-  const size = o.size || 60, x = o.x ?? 96, y0 = o.y ?? (H - 170 - (lines.length - 1) * size * 1.2);
+  const size = o.size || TS.l, x = o.x ?? LM, lh = size * 1.18, y0 = o.y ?? (H - 150 - (lines.length - 1) * lh);
   const a = env(t, tin, tout, 0.3, 0.5);
   if (a <= 0) return;
-  ctx.save();
-  const p = tw(t, tin, 1.1, E.outExpo), q = tw(t, tout - 0.6, 0.5, E.inCubic);
-  ctx.strokeStyle = rgba(o.accent || COL.bone, 0.95 * (1 - q)); ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(x, y0 - size * 1.1); ctx.lineTo(x + 96 * p, y0 - size * 1.1); ctx.stroke();
-  revealLines(ctx, lines, x, y0, t, tin + 0.12, tout - 0.55, { size, weight: o.weight || 500, ls: -0.4, lh: size * 1.2, stagger: 0.1 });
-  ctx.restore();
+  revealLines(ctx, lines, x, y0, t, tin + 0.05, tout - 0.55, { size, weight: WT, ls: 0, lh, stagger: 0.1 });
 }
 // labelled marker anchored to a screen point
 function marker(ctx, x, y, t, tin, tout, o = {}) {
   const p = tw(t, tin, 0.7, E.outBack), q = tout != null ? tw(t, tout, 0.4, E.inCubic) : 0;
   if (p <= 0 || q >= 1) return;
-  const c = o.color || COL.bone, r0 = o.r ?? 7, r = r0 * p * (1 - q), size = o.size || 28;
+  const c = o.color || COL.bone, r0 = o.r ?? 7, r = r0 * p * (1 - q), size = o.size || TS.s;
   ctx.save();
   ctx.fillStyle = rgba(c, 1 - q);
   if (r > 0) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
@@ -380,8 +375,8 @@ function marker(ctx, x, y, t, tin, tout, o = {}) {
     ctx.strokeStyle = rgba(c, 0.85 * (1 - q)); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x + dir[0] * r * 1.6, y + dir[1] * r * 1.6); ctx.lineTo(lx, ly); ctx.lineTo(lx + dir[0] * 16 * lp, ly); ctx.stroke();
     const tx = lx + dir[0] * 26, align = dir[0] > 0 ? 'left' : 'right';
-    revealText(ctx, o.label, tx, ly + size * 0.36, { size, weight: o.weight || 600, ls: size * 0.02, align, p: tw(t, tin + 0.3, 0.8), q, color: o.textColor || COL.bone });
-    if (o.sub) revealText(ctx, o.sub, tx, ly + size * 0.36 + size * 1.2, { size: o.subSize || 23, weight: 500, ls: 0.3, align, p: tw(t, tin + 0.42, 0.8), q, alpha: 0.92, color: o.textColor || COL.bone });
+    revealText(ctx, o.label, tx, ly + size * 0.36, { size, weight: WT, ls: 0, align, p: tw(t, tin + 0.3, 0.8), q, color: o.textColor || COL.bone });
+    if (o.sub) revealText(ctx, o.sub, tx, ly + size * 0.36 + size * 1.2, { size, weight: WT, ls: 0, align, p: tw(t, tin + 0.42, 0.8), q, color: o.textColor || COL.bone });
   }
   ctx.restore();
 }
