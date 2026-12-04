@@ -167,9 +167,10 @@ function s1Map(ctx, t, A) {
   source(ctx, 'García-Salazar, Estudios Sociales (CIAD), 2019', t, 15.2, 21.4);
 }
 // 24–50.6: the closed basin as a circle, the 1607 cut, the 2019 tunnel.
-// The circle and the year counter wait for the footage's main title (centre of frame) to leave: BASIN_IN.
-const BASIN_IN = 30.0;
-const NOTCH_T = Math.max(29.1, BASIN_IN + 1.7);
+// The circle and the year counter wait for the footage's main title (centre of frame, 0:26–0:29.7) to leave.
+const BASIN_IN = 30.0;                 // circle draws in
+const COUNT_T = BASIN_IN + 0.3;        // "en 1607…"
+const NOTCH_T = BASIN_IN + 1.5;        // the cut opens; "…un desagüe hacia el norte" at 0:33
 function s1Basin(ctx, t) {
   const cx = 1240, cy = 520, R = 220;
   label(ctx, 'Cuenca de México', LM, 250, t, 25.4, 36.4, { size: TS.l });
@@ -213,9 +214,9 @@ function s1Basin(ctx, t) {
     source(ctx, 'Encyclopedia.com, «Desagüe»', t, NOTCH_T - 0.1, 36.7);
   }
   // 1607 → 2019 in the same place
-  if (t > NOTCH_T - 0.2 && t < 47.5) {
+  if (t > COUNT_T - 0.1 && t < 47.5) {
     const yp = tw(t, 37.0, 3.4, E.inOutCubic);
-    bigNumber(ctx, String(Math.round(lerp(1607, 2019, yp))), LMN, 650, t, NOTCH_T, 46.9);
+    bigNumber(ctx, String(Math.round(lerp(1607, 2019, yp))), LMN, 650, t, COUNT_T, 46.9);
     caption(ctx, 'Desagüe hacia el norte', LM, 712, t, NOTCH_T + 0.3, 36.7);
     const bar = tw(t, 36.95, 0.8, E.outExpo) * (1 - tw(t, 46.9, 0.5, E.inCubic));
     if (bar > 0) {
