@@ -336,7 +336,7 @@ function revealLines(ctx, lines, x, y, t, tin, tout, o) {
 }
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-// source line, bottom-left (regla 2 del guion): a plain sentence in the same face as everything else
+// source line, top-left (regla 2 del guion): a plain sentence in the same face as everything else
 function source(ctx, str, t, tin, tout) {
   const a = env(t, tin, tout, 0.5, 0.4);
   if (a <= 0) return;
@@ -345,7 +345,7 @@ function source(ctx, str, t, tin, tout) {
   ctx.globalAlpha *= a;
   font(ctx, TS.xs, WT, 0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = rgba(COL.bone, 0.94);
-  ctx.fillText('Fuente: ' + str, LM + (1 - p) * 12, H - 58);
+  ctx.fillText('Fuente: ' + str, LM + (1 - p) * 12, 80);   // the footage's burned-in subtitles own the bottom
   ctx.restore();
 }
 // narrative line (one per movement), lower-left, no ornaments
